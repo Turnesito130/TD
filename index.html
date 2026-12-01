@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TD — Trading Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#080d16;--panel:#101827;--line:#243248;--muted:#91a0b8;--text:#eaf0fa;--green:#16c784;--red:#ea3943;--accent:#70a7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif}
+header{height:62px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:#0b1220;position:sticky;top:0;z-index:5}
+.brand{font-size:21px;font-weight:800;letter-spacing:2px}.brand span{color:var(--accent)}.status{color:var(--green);font-size:12px}
+main{padding:14px;max-width:1800px;margin:auto}.topbar,.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.topbar{padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+input,select,button{background:#0b1321;color:var(--text);border:1px solid #30415b;border-radius:6px;padding:9px 11px;font:inherit;min-width:0}
+input{flex:1;min-width:150px}button{cursor:pointer}button:hover{border-color:var(--accent)}button.primary{background:#1b4e91;border-color:#3979c7}button.buy{background:#0d503d;border-color:#167b5d}button.sell{background:#5b2028;border-color:#a43c49}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}.panel{padding:12px;min-width:0}.chart-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.muted{color:var(--muted)}.symbol{font-weight:700;font-size:17px}
+.timeframes{display:flex;gap:4px;flex-wrap:wrap}.timeframes button{padding:6px 9px;font-size:12px}.timeframes button.active{background:#203d64;border-color:#5489c7}
+#chart{height:570px;width:100%;background-color:#0b1321;background-image:linear-gradient(to right,rgba(132,157,190,.12) 1px,transparent 1px),linear-gradient(to bottom,rgba(132,157,190,.12) 1px,transparent 1px);background-size:48px 48px;border-radius:7px;overflow:hidden}
+#tvchart{width:100%;height:100%;border:0}
+.grid-note{font-size:11px;color:var(--muted);margin-top:7px}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}.metric{background:#0b1321;border:1px solid var(--line);border-radius:8px;padding:10px}.metric small{display:block;color:var(--muted);margin-bottom:5px}.metric strong{font-size:18px}
+.side h3{margin:3px 0 12px}.tradeform{display:grid;gap:8px}.tradeform label{color:var(--muted);font-size:12px}.tradeform input,.tradeform select{width:100%}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.positive{color:var(--green)}.negative{color:var(--red)}
+.section{margin-top:12px}.section h3{font-size:14px}.empty{text-align:center;color:var(--muted);padding:18px 4px}
+.replay{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.replay input{max-width:130px}
+footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}#chart{height:450px}.side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side .section{margin-top:0}}
+@media(max-width:560px){header{padding:0 12px}.status{font-size:10px}main{padding:8px}.side{display:block}#chart{height:390px}.metrics{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="brand"><span>TD</span> <small style="font-size:11px;color:#91a0b8;font-weight:500;letter-spacing:1px">TRADING DESK</small></div><div class="status">● CUENTA DEMO · DINERO FICTICIO</div></header>
+<main>
+<div class="topbar">
+  <input id="ticker" value="NASDAQ:AAPL" aria-label="Símbolo" placeholder="Busca un activo: NASDAQ:AAPL, BTCUSD, EURUSD…">
+  <button class="primary" id="load">Cargar activo</button>
+  <select id="market" aria-label="Mercado"><option value="">Todos los mercados</option><option>Acciones</option><option>ETF</option><option>Índices</option><option>Forex</option><option>Criptomonedas</option><option>Materias primas</option><option>Bonos</option></select>
+</div>
+<div class="layout">
+ <section>
+  <div class="panel">
+   <div class="chart-head"><div><div class="symbol" id="symbolLabel">NASDAQ:AAPL</div><div class="muted" style="font-size:11px">Gráfico de mercado · proveedor TradingView</div></div>
+    <div class="timeframes" id="timeframes">
+     <button data-tf="1">1m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="30">30m</button><button data-tf="60" class="active">1h</button><button data-tf="240">4h</button><button data-tf="D">1D</button><button data-tf="W">1S</button><button data-tf="M">1M</button>
+    </div>
+   </div>
+   <div id="chart"><iframe id="tvchart" title="Gráfico interactivo TradingView" allowfullscreen></iframe></div>
+   <div class="grid-note">La cuadrícula horizontal y vertical forma los cuadros del fondo. Usa las herramientas del gráfico para dibujar líneas y marcar niveles.</div>
+  </div>
+  <div class="panel section"><h3>Historial de operaciones demo</h3><div style="overflow-x:auto"><table><thead><tr><th>Activo</th><th>Tipo</th><th>Entrada</th><th>Salida</th><th>Resultado</th><th></th></tr></thead><tbody id="history"><tr><td colspan="6" class="empty">Todavía no hay operaciones.</td></tr></tbody></table></div></div>
+ </section>
+ <aside class="side">
+  <div class="panel">
+   <h3>Cuenta de práctica</h3>
+   <div class="metrics">
+    <div class="metric"><small>Saldo demo</small><strong id="balance">$100,000.00</strong></div>
+    <div class="metric"><small>Beneficio / pérdida</small><strong id="totalPnL">$0.00</strong></div>
+    <div class="metric"><small>Operaciones abiertas</small><strong id="openCount">0</strong></div>
+    <div class="metric"><small>Patrimonio demo</small><strong id="equity">$100,000.00</strong></div>
+   </div>
+   <button id="reset" style="width:100%">Reiniciar cuenta demo</button>
+  </div>
+  <div class="panel section">
+   <h3>Nueva operación</h3>
+   <div class="tradeform">
+    <label>Precio de entrada</label><input id="price" type="number" min="0" step="any" placeholder="Introduce el precio actual">
+    <label>Cantidad</label><input id="qty" type="number" min="0.000001" step="any" value="1">
+    <label>Tipo de operación</label><select id="side"><option value="buy">Comprar (largo)</option><option value="sell">Vender (corto)</option></select>
+    <div class="actions"><button class="buy" id="buy">Comprar</button><button class="sell" id="sell">Vender</button></div>
+    <div class="muted" style="font-size:11px">Modo simulación: introduce el precio que ves en el gráfico. No se envían órdenes a ningún bróker.</div>
+   </div>
+  </div>
+  <div class="panel section">
+   <h3>Replay / práctica histórica</h3>
+   <div class="tradeform">
+    <label>Fecha y hora para practicar</label><input type="datetime-local" id="replayDate">
+    <button id="replay" class="primary">Abrir gráfico en esta fecha</button>
+    <div class="muted" style="font-size:11px">El replay depende de los datos históricos disponibles en el proveedor. Las operaciones de práctica no afectan a la cuenta real (TD no tiene cuenta real).</div>
+   </div>
+  </div>
+ </aside>
+</div>
+</main>
+<footer>TD es un simulador educativo. No gestiona dinero real ni ejecuta operaciones. Los datos y su disponibilidad dependen del proveedor y del mercado.</footer>
+<script>
+const $=id=>document.getElementById(id);
+let timeframe='60', symbol='NASDAQ:AAPL', balance=100000, realized=0, trades=[], nextId=1;
+function chartUrl(){const params=new URLSearchParams({symbol,interval:timeframe,timezone:'Europe/Madrid',theme:'dark',style:'1',locale:'es',toolbar_bg:'#101827',enable_publishing:'false',hide_top_toolbar:'false',hide_legend:'false',save_image:'false',withdateranges:'true',hide_side_toolbar:'false',allow_symbol_change:'true',details:'true',calendar:'false',studies:'[]'});return 'https://www.tradingview.com/widgetembed/?'+params.toString()}
+function loadChart(){ $('tvchart').src=chartUrl();$('symbolLabel').textContent=symbol; }
+$('load').addEventListener('click',()=>{const v=$('ticker').value.trim();if(v){symbol=v.toUpperCase();loadChart()}});
+$('ticker').addEventListener('keydown',e=>{if(e.key==='Enter')$('load').click()});
+$('timeframes').addEventListener('click',e=>{const b=e.target.closest('button[data-tf]');if(!b)return;timeframe=b.dataset.tf;document.querySelectorAll('.timeframes button').forEach(x=>x.classList.toggle('active',x===b));loadChart()});
+function money(v){return (v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function render(){
+ $('balance').textContent=money(balance);$('totalPnL').textContent=money(realized);$('totalPnL').className=realized>=0?'positive':'negative';
+ $('openCount').textContent=trades.filter(t=>!t.exit).length;
+ const openValue=trades.filter(t=>!t.exit).reduce((s,t)=>s+t.entry*t.qty,0);
+ $('equity').textContent=money(balance+openValue);
+ const rows=trades.slice().reverse().map(t=>{const pnl=t.exit?((t.side==='buy'?1:-1)*(t.exit-t.entry)*t.qty):0;return '<tr><td>'+escapeHtml(t.symbol)+'</td><td>'+(t.side==='buy'?'Compra':'Venta')+'</td><td>'+money(t.entry)+'</td><td>'+(t.exit?money(t.exit):'Abierta')+'</td><td class="'+(pnl>=0?'positive':'negative')+'">'+(t.exit?money(pnl):'—')+'</td><td>'+(t.exit?'': '<button data-close="'+t.id+'">Cerrar</button>')+'</td></tr>'}).join('');
+ $('history').innerHTML=rows||'<tr><td colspan="6" class="empty">Todavía no hay operaciones.</td></tr>';
+}
+function openTrade(side){const price=Number($('price').value),qty=Number($('qty').value);if(!(price>0)||!(qty>0)){alert('Introduce un precio y una cantidad válidos.');return}if(price*qty>balance){alert('Saldo demo insuficiente.');return}trades.push({id:nextId++,symbol,side,entry:price,qty,exit:null});balance-=price*qty;render()}
+function closeTrade(id){const t=trades.find(x=>x.id===id);if(!t||t.exit)return;const p=Number(prompt('Introduce el precio de salida para cerrar la operación:'));if(!(p>0))return;t.exit=p;const pnl=(t.side==='buy'?1:-1)*(p-t.entry)*t.qty;balance+=t.entry*t.qty+pnl;realized+=pnl;render()}
+$('buy').onclick=()=>openTrade('buy');$('sell').onclick=()=>openTrade('sell');
+$('history').addEventListener('click',e=>{const b=e.target.closest('[data-close]');if(b)closeTrade(Number(b.dataset.close))});
+$('reset').onclick=()=>{if(!confirm('¿Reiniciar el saldo demo y borrar todo el historial?'))return;balance=100000;realized=0;trades=[];nextId=1;render()};
+$('replay').onclick=()=>{const d=$('replayDate').value;if(!d){alert('Elige una fecha y hora.');return}const url=new URL(chartUrl());url.searchParams.set('hide_side_toolbar','false');url.searchParams.set('range',d);$('tvchart').src=url.toString();alert('Se ha solicitado el gráfico para esa fecha. La disponibilidad del histórico depende de TradingView.')};
+render();loadChart();
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+</script>
+</body></html>
