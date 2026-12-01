@@ -154,7 +154,21 @@ function render(){
  $('history').innerHTML=rows||'<tr><td colspan="6" class="empty">Todavía no hay operaciones.</td></tr>';
  saveState();
 }
-function openTrade(side){const price=Number($('price').value),qty=Number($('qty').value);if(!(price>0)||!(qty>0)){alert('Introduce un precio y una cantidad válidos.');return}if(price*qty>balance){alert('Saldo demo insuficiente.');return}if(side==='buy'){if(price*qty>balance){alert('Saldo demo insuficiente para esta compra.');return}balance-=price*qty}else{if(price*qty>balance){alert('Margen demo insuficiente para abrir esta venta corta sin apalancamiento.');return}balance+=price*qty}trades.push({id:nextId++,symbol,side,entry:price,qty,exit:null,openedAt:new Date().toISOString()});render()}
+function openTrade(side){
+ const price=Number($('price').value),qty=Number($('qty').value);
+ if(!(price>0)||!(qty>0)||!Number.isFinite(price*qty)){alert('Introduce un precio y una cantidad válidos.');return}
+ const notional=price*qty;
+ const equityNow=balance+trades.filter(t=>!t.exit).reduce((s,t)=>s+(t.side==='buy'?1:-1)*markFor(t)*t.qty,0);
+ if(side==='buy'){
+  if(notional>balance){alert('Saldo demo insuficiente para esta compra.');return}
+  balance-=notional;
+ }else{
+  if(notional>equityNow){alert('Margen demo insuficiente. Las ventas cortas están limitadas al patrimonio disponible y no usan apalancamiento.');return}
+  balance+=notional;
+ }
+ trades.push({id:nextId++,symbol,side,entry:price,qty,exit:null,openedAt:new Date().toISOString()});
+ render();
+}
 function closeTrade(id){const t=trades.find(x=>x.id===id);if(!t||t.exit)return;const suggested=t.symbol===symbol&&currentMark>0?currentMark:null;const raw=suggested??prompt('Introduce el precio de salida para cerrar la operación:');const p=Number(raw);if(!(p>0))return;t.exit=p;t.closedAt=new Date().toISOString();const pnl=(t.side==='buy'?1:-1)*(p-t.entry)*t.qty;balance+=(t.side==='buy'?1:-1)*p*t.qty;realized+=pnl;render()}
 $('buy').onclick=()=>openTrade('buy');$('sell').onclick=()=>openTrade('sell');
 $('markUpdate').onclick=()=>{const p=Number($('markPrice').value);if(!(p>0)){alert('Introduce un precio actual válido.');return}currentMark=p;render()};
