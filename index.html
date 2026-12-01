@@ -57,7 +57,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
     <div class="metric"><small>Operaciones abiertas</small><strong id="openCount">0</strong></div>
     <div class="metric"><small>Patrimonio demo</small><strong id="equity">$100,000.00</strong></div>
    </div>
-   <button id="reset" style="width:100%">Reiniciar cuenta demo</button><div id="saveStatus" class="muted" style="font-size:11px;margin-top:8px">● Guardado local activado</div>
+   <div class="actions"><button id="exportBackup">Exportar copia</button><button id="importBackup">Importar copia</button></div><input id="backupFile" type="file" accept="application/json,.json" hidden><button id="reset" style="width:100%">Reiniciar cuenta demo</button><div id="saveStatus" class="muted" style="font-size:11px;margin-top:8px">● Guardado local activado</div>
   </div>
   <div class="panel section">
    <h3>Nueva operación</h3>
@@ -103,8 +103,38 @@ function restoreState(){
   if(typeof d.timeframe==='string')timeframe=d.timeframe;
  }catch(e){console.warn('No se pudo recuperar la cuenta demo guardada.',e);}
 }
+function exportBackup(){
+ const data={app:'TD Trading Desk',version:1,exportedAt:new Date().toISOString(),balance,realized,trades,nextId,symbol,timeframe};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='TD-copia-seguridad-'+new Date().toISOString().slice(0,10)+'.json';
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ $('saveStatus').textContent='● Copia de seguridad descargada';
+}
+function validBackup(d){
+ return d&&d.app==='TD Trading Desk'&&d.version===1&&Number.isFinite(d.balance)&&Number.isFinite(d.realized)&&Array.isArray(d.trades)&&d.trades.every(t=>t&&Number.isFinite(t.id)&&typeof t.symbol==='string'&&['buy','sell'].includes(t.side)&&Number.isFinite(t.entry)&&t.entry>0&&Number.isFinite(t.qty)&&t.qty>0&&(t.exit===null||Number.isFinite(t.exit)));
+}
+async function importBackup(file){
+ try{
+  const d=JSON.parse(await file.text());
+  if(!validBackup(d)){alert('El archivo no es una copia de seguridad TD válida.');return}
+  if(!confirm('Importar esta copia sustituirá el saldo y el historial actuales de TD. ¿Continuar?'))return;
+  balance=d.balance;realized=d.realized;trades=d.trades;
+  nextId=Number.isFinite(d.nextId)?d.nextId:Math.max(0,...trades.map(t=>t.id))+1;
+  symbol=typeof d.symbol==='string'&&d.symbol?d.symbol:'NASDAQ:AAPL';
+  timeframe=typeof d.timeframe==='string'?d.timeframe:'60';
+  $('ticker').value=symbol;
+  document.querySelectorAll('.timeframes button').forEach(x=>x.classList.toggle('active',x.dataset.tf===timeframe));
+  render();loadChart();
+  $('saveStatus').textContent='● Copia restaurada correctamente';
+  alert('Cuenta de práctica restaurada.');
+ }catch(e){alert('No se pudo leer la copia de seguridad.');}
+}
+$('exportBackup').addEventListener('click',exportBackup);
+$('importBackup').addEventListener('click',()=>$('backupFile').click());
+$('backupFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value='';});
 function chartUrl(){const params=new URLSearchParams({symbol,interval:timeframe,timezone:'Europe/Madrid',theme:'dark',style:'1',locale:'es',toolbar_bg:'#101827',enable_publishing:'false',hide_top_toolbar:'false',hide_legend:'false',save_image:'false',withdateranges:'true',hide_side_toolbar:'false',allow_symbol_change:'true',details:'true',calendar:'false',studies:'[]'});return 'https://www.tradingview.com/widgetembed/?'+params.toString()}
-function loadChart(){ $('tvchart').src=chartUrl();$('symbolLabel').textContent=symbol; }
+function loadChart(){ $('tvchart').src=chartUrl();$('symbolLabel').textContent=symbol;saveState(); }
 $('load').addEventListener('click',()=>{const v=$('ticker').value.trim();if(v){symbol=v.toUpperCase();loadChart()}});
 $('ticker').addEventListener('keydown',e=>{if(e.key==='Enter')$('load').click()});
 $('timeframes').addEventListener('click',e=>{const b=e.target.closest('button[data-tf]');if(!b)return;timeframe=b.dataset.tf;document.querySelectorAll('.timeframes button').forEach(x=>x.classList.toggle('active',x===b));loadChart()});
