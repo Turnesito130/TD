@@ -57,7 +57,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
     <div class="metric"><small>Operaciones abiertas</small><strong id="openCount">0</strong></div>
     <div class="metric"><small>Patrimonio demo</small><strong id="equity">$100,000.00</strong></div>
    </div>
-   <button id="reset" style="width:100%">Reiniciar cuenta demo</button>
+   <button id="reset" style="width:100%">Reiniciar cuenta demo</button><div id="saveStatus" class="muted" style="font-size:11px;margin-top:8px">● Guardado local activado</div>
   </div>
   <div class="panel section">
    <h3>Nueva operación</h3>
@@ -83,7 +83,26 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 <footer>TD es un simulador educativo. No gestiona dinero real ni ejecuta operaciones. Los datos y su disponibilidad dependen del proveedor y del mercado.</footer>
 <script>
 const $=id=>document.getElementById(id);
+const STORAGE_KEY='td-paper-account-v1';
 let timeframe='60', symbol='NASDAQ:AAPL', balance=100000, realized=0, trades=[], nextId=1;
+function saveState(){
+ try{
+  localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,balance,realized,trades,nextId,symbol,timeframe,savedAt:new Date().toISOString()}));
+  const s=$('saveStatus');if(s)s.textContent='● Guardado en este dispositivo';
+ }catch(e){const s=$('saveStatus');if(s)s.textContent='⚠ No se pudo guardar en este dispositivo';}
+}
+function restoreState(){
+ try{
+  const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return;
+  const d=JSON.parse(raw);if(!d||d.version!==1||!Array.isArray(d.trades))return;
+  balance=Number.isFinite(d.balance)?d.balance:100000;
+  realized=Number.isFinite(d.realized)?d.realized:0;
+  trades=d.trades.filter(t=>t&&Number.isFinite(t.id)&&Number.isFinite(t.entry)&&Number.isFinite(t.qty));
+  nextId=Number.isFinite(d.nextId)?d.nextId:Math.max(0,...trades.map(t=>t.id))+1;
+  if(typeof d.symbol==='string'&&d.symbol)symbol=d.symbol;
+  if(typeof d.timeframe==='string')timeframe=d.timeframe;
+ }catch(e){console.warn('No se pudo recuperar la cuenta demo guardada.',e);}
+}
 function chartUrl(){const params=new URLSearchParams({symbol,interval:timeframe,timezone:'Europe/Madrid',theme:'dark',style:'1',locale:'es',toolbar_bg:'#101827',enable_publishing:'false',hide_top_toolbar:'false',hide_legend:'false',save_image:'false',withdateranges:'true',hide_side_toolbar:'false',allow_symbol_change:'true',details:'true',calendar:'false',studies:'[]'});return 'https://www.tradingview.com/widgetembed/?'+params.toString()}
 function loadChart(){ $('tvchart').src=chartUrl();$('symbolLabel').textContent=symbol; }
 $('load').addEventListener('click',()=>{const v=$('ticker').value.trim();if(v){symbol=v.toUpperCase();loadChart()}});
@@ -97,6 +116,7 @@ function render(){
  $('equity').textContent=money(balance+openValue);
  const rows=trades.slice().reverse().map(t=>{const pnl=t.exit?((t.side==='buy'?1:-1)*(t.exit-t.entry)*t.qty):0;return '<tr><td>'+escapeHtml(t.symbol)+'</td><td>'+(t.side==='buy'?'Compra':'Venta')+'</td><td>'+money(t.entry)+'</td><td>'+(t.exit?money(t.exit):'Abierta')+'</td><td class="'+(pnl>=0?'positive':'negative')+'">'+(t.exit?money(pnl):'—')+'</td><td>'+(t.exit?'': '<button data-close="'+t.id+'">Cerrar</button>')+'</td></tr>'}).join('');
  $('history').innerHTML=rows||'<tr><td colspan="6" class="empty">Todavía no hay operaciones.</td></tr>';
+ saveState();
 }
 function openTrade(side){const price=Number($('price').value),qty=Number($('qty').value);if(!(price>0)||!(qty>0)){alert('Introduce un precio y una cantidad válidos.');return}if(price*qty>balance){alert('Saldo demo insuficiente.');return}trades.push({id:nextId++,symbol,side,entry:price,qty,exit:null});balance-=price*qty;render()}
 function closeTrade(id){const t=trades.find(x=>x.id===id);if(!t||t.exit)return;const p=Number(prompt('Introduce el precio de salida para cerrar la operación:'));if(!(p>0))return;t.exit=p;const pnl=(t.side==='buy'?1:-1)*(p-t.entry)*t.qty;balance+=t.entry*t.qty+pnl;realized+=pnl;render()}
@@ -104,6 +124,9 @@ $('buy').onclick=()=>openTrade('buy');$('sell').onclick=()=>openTrade('sell');
 $('history').addEventListener('click',e=>{const b=e.target.closest('[data-close]');if(b)closeTrade(Number(b.dataset.close))});
 $('reset').onclick=()=>{if(!confirm('¿Reiniciar el saldo demo y borrar todo el historial?'))return;balance=100000;realized=0;trades=[];nextId=1;render()};
 $('replay').onclick=()=>{const d=$('replayDate').value;if(!d){alert('Elige una fecha y hora.');return}const url=new URL(chartUrl());url.searchParams.set('hide_side_toolbar','false');url.searchParams.set('range',d);$('tvchart').src=url.toString();alert('Se ha solicitado el gráfico para esa fecha. La disponibilidad del histórico depende de TradingView.')};
+restoreState();
+$('ticker').value=symbol;
+document.querySelectorAll('.timeframes button').forEach(x=>x.classList.toggle('active',x.dataset.tf===timeframe));
 render();loadChart();
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 </script>
