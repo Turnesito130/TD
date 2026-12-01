@@ -22,7 +22,9 @@ You can also use GitHub Pages after enabling it in repository settings.
 - The demo order form currently asks you to enter the price shown on the chart; it does not automatically read prices from the embedded chart.
 - The historical date/replay control is a placeholder, not a complete candle-by-candle replay engine yet.
 - Seconds-based candles and a true historical replay engine still need a dedicated market-data source and implementation.
-- Demo trades are stored only in the current page session; refreshing the page resets the prototype state.
+- Demo balance, realized profit/loss, open and closed trades, selected symbol and timeframe are saved in this browser's local storage and restored after closing/reopening TD.
+- Use **Exportar copia** to download a JSON backup and **Importar copia** to restore it on this or another device. Importing replaces the current demo account, so export a backup first if you want to keep both.
+- Local storage is tied to the browser profile/device. Clearing browser data or using private browsing can erase it. For cross-device continuity, export the backup on one device and import it on the other; automatic cloud synchronization is not implemented yet.
 
 ## Safety
 TD is educational software only. It never connects to a broker or places real-money orders. All balances are fictional.
