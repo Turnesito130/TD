@@ -4,34 +4,30 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TD — Trading Desk</title>
 <style>
-:root{color-scheme:dark;--bg:#080d16;--panel:#101827;--line:#243248;--muted:#91a0b8;--text:#eaf0fa;--green:#16c784;--red:#ea3943;--accent:#70a7ff}
+:root{color-scheme:dark;--bg:#050607;--panel:#090b0e;--line:#111418;--muted:#91a0b8;--text:#eaf0fa;--green:#16c784;--red:#ea3943;--accent:#70a7ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif}
 header{display:none}
-main{padding:8px;max-width:2200px;margin:auto}.topbar,.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
-.topbar{padding:7px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:7px}.topbar input{max-width:300px}
-input,select,button{background:#0b1321;color:var(--text);border:1px solid #30415b;border-radius:6px;padding:9px 11px;font:inherit;min-width:0}
+main{padding:4px;max-width:2400px;margin:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px}
+input,select,button{background:#080a0d;color:var(--text);border:1px solid #171a1e;border-radius:5px;padding:9px 11px;font:inherit;min-width:0}
 input{flex:1;min-width:150px}button{cursor:pointer}button:hover{border-color:var(--accent)}button.primary{background:#1b4e91;border-color:#3979c7}button.buy{background:#0d503d;border-color:#167b5d}button.sell{background:#5b2028;border-color:#a43c49}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.layout.sidebar-open{grid-template-columns:minmax(0,1fr) 300px}.panel{padding:8px;min-width:0}.chart-head{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.muted{color:var(--muted)}.symbol{display:none}
 .timeframes{display:flex;gap:4px;flex-wrap:wrap}.timeframes button{padding:6px 9px;font-size:12px}.timeframes button.active{background:#203d64;border-color:#5489c7}
-#chart{height:calc(100vh - 116px);min-height:520px;width:100%;background-color:#0b1321;background-image:linear-gradient(to right,rgba(132,157,190,.12) 1px,transparent 1px),linear-gradient(to bottom,rgba(132,157,190,.12) 1px,transparent 1px);background-size:48px 48px;border-radius:7px;overflow:hidden}
+#chart{height:calc(100vh - 12px);min-height:520px;width:100%;background-color:#0b1321;background-image:linear-gradient(to right,rgba(132,157,190,.12) 1px,transparent 1px),linear-gradient(to bottom,rgba(132,157,190,.12) 1px,transparent 1px);background-size:48px 48px;border-radius:7px;overflow:hidden}
 #tvchart{width:100%;height:100%;border:0}
 .grid-note{display:none}
 .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}.metric{background:#0b1321;border:1px solid var(--line);border-radius:8px;padding:10px}.metric small{display:block;color:var(--muted);margin-bottom:5px}.metric strong{font-size:18px}
 .side[hidden]{display:none!important}.side h3{margin:3px 0 12px}.tradeform{display:grid;gap:8px}.tradeform label{color:var(--muted);font-size:12px}.tradeform input,.tradeform select{width:100%}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.positive{color:var(--green)}.negative{color:var(--red)}
 .section{margin-top:12px}.section h3{font-size:14px}.empty{text-align:center;color:var(--muted);padding:18px 4px}
+.history-panel[hidden]{display:none!important}.history-panel{position:fixed;z-index:20;inset:5vh 5vw;background:#090b0e;border:1px solid #171a1e;border-radius:8px;padding:16px;overflow:auto;box-shadow:0 12px 50px #000}.history-panel h3{margin-top:0}.history-close{float:right}
 .replay{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.replay input{max-width:130px}
 footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
-@media(max-width:900px){.layout.sidebar-open{grid-template-columns:1fr}#chart{height:calc(100vh - 130px);min-height:420px}.side{display:grid;grid-template-columns:1fr 1fr;gap:8px}.side .section{margin-top:0}}
-@media(max-width:560px){main{padding:5px}.side{display:block}#chart{height:calc(100vh - 125px);min-height:360px}.metrics{grid-template-columns:1fr 1fr}.topbar input{max-width:none}}
+@media(max-width:900px){.layout.sidebar-open{grid-template-columns:1fr}#chart{height:calc(100vh - 12px);min-height:420px}.side{display:grid;grid-template-columns:1fr 1fr;gap:8px}.side .section{margin-top:0}}
+@media(max-width:560px){main{padding:2px}.side{display:block}#chart{height:calc(100vh - 8px);min-height:360px}.metrics{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <main>
-<div class="topbar">
-  <input id="ticker" value="NASDAQ:AAPL" aria-label="Símbolo" placeholder="Símbolo: NASDAQ:AAPL, BTCUSD, EURUSD…">
-  <button class="primary" id="load">Cargar</button>
-</div>
 <div class="layout" id="mainLayout">
  <section>
   <div class="panel">
@@ -42,7 +38,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
    </div>
    <div id="chart"><iframe id="tvchart" title="Gráfico interactivo TradingView" allowfullscreen></iframe></div>
   </div>
-  <div class="panel section"><h3>Historial de operaciones demo</h3><div style="overflow-x:auto"><table><thead><tr><th>Activo</th><th>Tipo</th><th>Entrada</th><th>Salida</th><th>Resultado</th><th></th></tr></thead><tbody id="history"><tr><td colspan="6" class="empty">Todavía no hay operaciones.</td></tr></tbody></table></div></div>
+  <div class="panel section history-panel" id="historyPanel" hidden><button class="history-close" id="closeHistory">Cerrar (Ctrl+Alt+H)</button><h3>Historial de operaciones demo</h3><div style="overflow-x:auto"><table><thead><tr><th>Activo</th><th>Tipo</th><th>Entrada</th><th>Salida</th><th>Resultado</th><th></th></tr></thead><tbody id="history"><tr><td colspan="6" class="empty">Todavía no hay operaciones.</td></tr></tbody></table></div></div>
  </section>
  <aside class="side" id="sidePanel" hidden>
   <div class="panel">
@@ -122,7 +118,6 @@ async function importBackup(file){
   nextId=Number.isFinite(d.nextId)?d.nextId:Math.max(0,...trades.map(t=>t.id))+1;
   symbol=typeof d.symbol==='string'&&d.symbol?d.symbol:'NASDAQ:AAPL';currentMark=Number.isFinite(d.currentMark)?d.currentMark:0;$('markPrice').value=currentMark||'';
   timeframe=typeof d.timeframe==='string'?d.timeframe:'60';
-  $('ticker').value=symbol;
   document.querySelectorAll('.timeframes button').forEach(x=>x.classList.toggle('active',x.dataset.tf===timeframe));
   render();loadChart();
   $('saveStatus').textContent='● Copia restaurada correctamente';
@@ -134,8 +129,6 @@ $('importBackup').addEventListener('click',()=>$('backupFile').click());
 $('backupFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value='';});
 function chartUrl(){const params=new URLSearchParams({symbol,interval:timeframe,timezone:'Europe/Madrid',theme:'dark',style:'1',locale:'es',toolbar_bg:'#101827',enable_publishing:'false',hide_top_toolbar:'false',hide_legend:'false',save_image:'false',withdateranges:'true',hide_side_toolbar:'false',allow_symbol_change:'true',details:'true',calendar:'false',studies:'[]'});return 'https://www.tradingview.com/widgetembed/?'+params.toString()}
 function loadChart(){ $('tvchart').src=chartUrl();$('symbolLabel').textContent=symbol;saveState(); }
-$('load').addEventListener('click',()=>{const v=$('ticker').value.trim();if(v){const next=v.toUpperCase();if(next!==symbol){currentMark=0;$('markPrice').value=''}symbol=next;loadChart()}});
-$('ticker').addEventListener('keydown',e=>{if(e.key==='Enter')$('load').click()});
 $('timeframes').addEventListener('click',e=>{const b=e.target.closest('button[data-tf]');if(!b)return;timeframe=b.dataset.tf;document.querySelectorAll('.timeframes button').forEach(x=>x.classList.toggle('active',x===b));loadChart()});
 function markFor(t){return t.symbol===symbol&&currentMark>0?currentMark:t.entry}
 function floatingPnL(){return trades.filter(t=>!t.exit).reduce((s,t)=>s+(t.side==='buy'?1:-1)*(markFor(t)-t.entry)*t.qty,0)}
@@ -169,13 +162,15 @@ function closeTrade(id){const t=trades.find(x=>x.id===id);if(!t||t.exit)return;c
 $('buy').onclick=()=>openTrade('buy');$('sell').onclick=()=>openTrade('sell');
 function toggleSide(force){const panel=$('sidePanel'),layout=$('mainLayout');const show=typeof force==='boolean'?force:panel.hidden;panel.hidden=!show;layout.classList.toggle('sidebar-open',show);}
 function quickTrade(side){toggleSide(true);$('side').value=side;const p=Number($('price').value),q=Number($('qty').value);if(p>0&&q>0){openTrade(side)}else{$('price').focus();$('price').scrollIntoView({block:'center',behavior:'smooth'});}}
-document.addEventListener('keydown',e=>{if(!(e.ctrlKey&&e.altKey)||e.repeat)return;const k=e.key.toLowerCase();if(k==='w'){e.preventDefault();toggleSide();}else if(k==='c'){e.preventDefault();quickTrade('buy');}else if(k==='v'){e.preventDefault();quickTrade('sell');}});
+function toggleHistory(force){const p=$('historyPanel');const show=typeof force==='boolean'?force:p.hidden;p.hidden=!show;}
+$('closeHistory').onclick=()=>toggleHistory(false);
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey&&e.altKey)||e.repeat)return;const k=e.key.toLowerCase();if(k==='w'){e.preventDefault();toggleSide();}else if(k==='c'){e.preventDefault();quickTrade('buy');}else if(k==='v'){e.preventDefault();quickTrade('sell');}else if(k==='h'){e.preventDefault();toggleHistory();}});
 $('markUpdate').onclick=()=>{const p=Number($('markPrice').value);if(!(p>0)){alert('Introduce un precio actual válido.');return}currentMark=p;render()};
 $('history').addEventListener('click',e=>{const b=e.target.closest('[data-close]');if(b)closeTrade(Number(b.dataset.close))});
 $('reset').onclick=()=>{if(!confirm('¿Reiniciar el saldo demo y borrar todo el historial?'))return;balance=100000;realized=0;trades=[];nextId=1;currentMark=0;$('markPrice').value='';render()};
 $('replay').onclick=()=>{const d=$('replayDate').value;if(!d){alert('Elige una fecha y hora.');return}const url=new URL(chartUrl());url.searchParams.set('hide_side_toolbar','false');url.searchParams.set('range',d);$('tvchart').src=url.toString();alert('Se ha solicitado el gráfico para esa fecha. La disponibilidad del histórico depende de TradingView.')};
 restoreState();
-$('ticker').value=symbol;$('markPrice').value=currentMark||'';
+$('markPrice').value=currentMark||'';
 document.querySelectorAll('.timeframes button').forEach(x=>x.classList.toggle('active',x.dataset.tf===timeframe));
 render();loadChart();
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
