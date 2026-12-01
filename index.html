@@ -138,7 +138,7 @@ $('importBackup').addEventListener('click',()=>$('backupFile').click());
 $('backupFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value='';});
 function chartUrl(){const params=new URLSearchParams({symbol,interval:timeframe,timezone:'Europe/Madrid',theme:'dark',style:'1',locale:'es',toolbar_bg:'#101827',enable_publishing:'false',hide_top_toolbar:'false',hide_legend:'false',save_image:'false',withdateranges:'true',hide_side_toolbar:'false',allow_symbol_change:'true',details:'true',calendar:'false',studies:'[]'});return 'https://www.tradingview.com/widgetembed/?'+params.toString()}
 function loadChart(){ $('tvchart').src=chartUrl();$('symbolLabel').textContent=symbol;saveState(); }
-$('load').addEventListener('click',()=>{const v=$('ticker').value.trim();if(v){symbol=v.toUpperCase();loadChart()}});
+$('load').addEventListener('click',()=>{const v=$('ticker').value.trim();if(v){const next=v.toUpperCase();if(next!==symbol){currentMark=0;$('markPrice').value=''}symbol=next;loadChart()}});
 $('ticker').addEventListener('keydown',e=>{if(e.key==='Enter')$('load').click()});
 $('timeframes').addEventListener('click',e=>{const b=e.target.closest('button[data-tf]');if(!b)return;timeframe=b.dataset.tf;document.querySelectorAll('.timeframes button').forEach(x=>x.classList.toggle('active',x===b));loadChart()});
 function markFor(t){return t.symbol===symbol&&currentMark>0?currentMark:t.entry}
@@ -150,7 +150,7 @@ function render(){
  const floating=floatingPnL();$('unrealized').textContent=money(floating);$('unrealized').className=floating>=0?'positive':'negative';
  const positionValue=trades.filter(t=>!t.exit).reduce((s,t)=>s+(t.side==='buy'?1:-1)*markFor(t)*t.qty,0);
  $('equity').textContent=money(balance+positionValue);
- const rows=trades.slice().reverse().map(t=>{const pnl=t.exit?((t.side==='buy'?1:-1)*(t.exit-t.entry)*t.qty):0;return '<tr><td>'+escapeHtml(t.symbol)+'</td><td>'+(t.side==='buy'?'Compra':'Venta')+'</td><td>'+money(t.entry)+'</td><td>'+(t.exit?money(t.exit):'Abierta')+'</td><td class="'+(pnl>=0?'positive':'negative')+'">'+(t.exit?money(pnl):'—')+'</td><td>'+(t.exit?'': '<button data-close="'+t.id+'">Cerrar</button>')+'</td></tr>'}).join('');
+ const rows=trades.slice().reverse().map(t=>{const pnl=t.exit?((t.side==='buy'?1:-1)*(t.exit-t.entry)*t.qty):((t.symbol===symbol&&currentMark>0)?(t.side==='buy'?1:-1)*(currentMark-t.entry)*t.qty:null);return '<tr><td>'+escapeHtml(t.symbol)+'</td><td>'+(t.side==='buy'?'Compra':'Venta')+'</td><td>'+money(t.entry)+'</td><td>'+(t.exit?money(t.exit):'Abierta')+'</td><td class="'+(pnl===null?'muted':pnl>=0?'positive':'negative')+'">'+(pnl===null?'Actualiza precio':money(pnl))+'</td><td>'+(t.exit?'': '<button data-close="'+t.id+'">Cerrar</button>')+'</td></tr>'}).join('');
  $('history').innerHTML=rows||'<tr><td colspan="6" class="empty">Todavía no hay operaciones.</td></tr>';
  saveState();
 }
