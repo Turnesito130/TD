@@ -40,11 +40,11 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
   <div class="panel">
    <div class="chart-head"><div><div class="symbol" id="symbolLabel">NASDAQ:AAPL</div><div class="muted" style="font-size:11px">Gráfico de mercado · proveedor TradingView</div></div>
     <div class="timeframes" id="timeframes">
-     <button data-tf="1">1m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="30">30m</button><button data-tf="60" class="active">1h</button><button data-tf="240">4h</button><button data-tf="D">1D</button><button data-tf="W">1S</button><button data-tf="M">1M</button>
+     <button data-tf="1S">1s</button><button data-tf="5S">5s</button><button data-tf="15S">15s</button><button data-tf="30S">30s</button><button data-tf="1">1m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="30">30m</button><button data-tf="60" class="active">1h</button><button data-tf="240">4h</button><button data-tf="D">1D</button><button data-tf="W">1S</button><button data-tf="M">1M</button>
     </div>
    </div>
    <div id="chart"><iframe id="tvchart" title="Gráfico interactivo TradingView" allowfullscreen></iframe></div>
-   <div class="grid-note">La cuadrícula horizontal y vertical forma los cuadros del fondo. Usa las herramientas del gráfico para dibujar líneas y marcar niveles.</div>
+   <div class="grid-note">Usa la barra de herramientas de TradingView para dibujar líneas, tendencias y niveles. Los intervalos de segundos solo aparecerán si el proveedor los admite para ese activo.</div>
   </div>
   <div class="panel section"><h3>Historial de operaciones demo</h3><div style="overflow-x:auto"><table><thead><tr><th>Activo</th><th>Tipo</th><th>Entrada</th><th>Salida</th><th>Resultado</th><th></th></tr></thead><tbody id="history"><tr><td colspan="6" class="empty">Todavía no hay operaciones.</td></tr></tbody></table></div></div>
  </section>
@@ -53,7 +53,8 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
    <h3>Cuenta de práctica</h3>
    <div class="metrics">
     <div class="metric"><small>Saldo demo</small><strong id="balance">$100,000.00</strong></div>
-    <div class="metric"><small>Beneficio / pérdida</small><strong id="totalPnL">$0.00</strong></div>
+    <div class="metric"><small>Beneficio / pérdida cerrada</small><strong id="totalPnL">$0.00</strong></div>
+    <div class="metric"><small>P/L flotante</small><strong id="unrealized">$0.00</strong></div>
     <div class="metric"><small>Operaciones abiertas</small><strong id="openCount">0</strong></div>
     <div class="metric"><small>Patrimonio demo</small><strong id="equity">$100,000.00</strong></div>
    </div>
@@ -62,11 +63,12 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
   <div class="panel section">
    <h3>Nueva operación</h3>
    <div class="tradeform">
-    <label>Precio de entrada</label><input id="price" type="number" min="0" step="any" placeholder="Introduce el precio actual">
+    <label>Precio de entrada</label><input id="price" type="number" min="0" step="any" placeholder="Introduce el precio de entrada">
+    <label>Precio actual para valorar posiciones</label><div class="actions"><input id="markPrice" type="number" min="0" step="any" placeholder="Precio actual"><button id="markUpdate">Actualizar P/L</button></div>
     <label>Cantidad</label><input id="qty" type="number" min="0.000001" step="any" value="1">
     <label>Tipo de operación</label><select id="side"><option value="buy">Comprar (largo)</option><option value="sell">Vender (corto)</option></select>
     <div class="actions"><button class="buy" id="buy">Comprar</button><button class="sell" id="sell">Vender</button></div>
-    <div class="muted" style="font-size:11px">Modo simulación: introduce el precio que ves en el gráfico. No se envían órdenes a ningún bróker.</div>
+    <div class="muted" style="font-size:11px">Simulación sin bróker: introduce precios manualmente. Las ventas cortas usan efectivo ficticio y se descuentan al cerrar; sin apalancamiento.</div>
    </div>
   </div>
   <div class="panel section">
@@ -74,7 +76,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
    <div class="tradeform">
     <label>Fecha y hora para practicar</label><input type="datetime-local" id="replayDate">
     <button id="replay" class="primary">Abrir gráfico en esta fecha</button>
-    <div class="muted" style="font-size:11px">El replay depende de los datos históricos disponibles en el proveedor. Las operaciones de práctica no afectan a la cuenta real (TD no tiene cuenta real).</div>
+    <div class="muted" style="font-size:11px">Este control solo solicita una fecha al gráfico externo; todavía no es un replay vela a vela. TD nunca tiene cuenta real.</div>
    </div>
   </div>
  </aside>
@@ -84,10 +86,10 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 <script>
 const $=id=>document.getElementById(id);
 const STORAGE_KEY='td-paper-account-v1';
-let timeframe='60', symbol='NASDAQ:AAPL', balance=100000, realized=0, trades=[], nextId=1;
+let timeframe='60', symbol='NASDAQ:AAPL', balance=100000, realized=0, trades=[], nextId=1, currentMark=0;
 function saveState(){
  try{
-  localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,balance,realized,trades,nextId,symbol,timeframe,savedAt:new Date().toISOString()}));
+  localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,balance,realized,trades,nextId,symbol,timeframe,currentMark,savedAt:new Date().toISOString()}));
   const s=$('saveStatus');if(s)s.textContent='● Guardado en este dispositivo';
  }catch(e){const s=$('saveStatus');if(s)s.textContent='⚠ No se pudo guardar en este dispositivo';}
 }
@@ -101,10 +103,11 @@ function restoreState(){
   nextId=Number.isFinite(d.nextId)?d.nextId:Math.max(0,...trades.map(t=>t.id))+1;
   if(typeof d.symbol==='string'&&d.symbol)symbol=d.symbol;
   if(typeof d.timeframe==='string')timeframe=d.timeframe;
+  currentMark=Number.isFinite(d.currentMark)?d.currentMark:0;
  }catch(e){console.warn('No se pudo recuperar la cuenta demo guardada.',e);}
 }
 function exportBackup(){
- const data={app:'TD Trading Desk',version:1,exportedAt:new Date().toISOString(),balance,realized,trades,nextId,symbol,timeframe};
+ const data={app:'TD Trading Desk',version:1,exportedAt:new Date().toISOString(),balance,realized,trades,nextId,symbol,timeframe,currentMark};
  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='TD-copia-seguridad-'+new Date().toISOString().slice(0,10)+'.json';
@@ -121,7 +124,7 @@ async function importBackup(file){
   if(!confirm('Importar esta copia sustituirá el saldo y el historial actuales de TD. ¿Continuar?'))return;
   balance=d.balance;realized=d.realized;trades=d.trades;
   nextId=Number.isFinite(d.nextId)?d.nextId:Math.max(0,...trades.map(t=>t.id))+1;
-  symbol=typeof d.symbol==='string'&&d.symbol?d.symbol:'NASDAQ:AAPL';
+  symbol=typeof d.symbol==='string'&&d.symbol?d.symbol:'NASDAQ:AAPL';currentMark=Number.isFinite(d.currentMark)?d.currentMark:0;$('markPrice').value=currentMark||'';
   timeframe=typeof d.timeframe==='string'?d.timeframe:'60';
   $('ticker').value=symbol;
   document.querySelectorAll('.timeframes button').forEach(x=>x.classList.toggle('active',x.dataset.tf===timeframe));
@@ -138,24 +141,28 @@ function loadChart(){ $('tvchart').src=chartUrl();$('symbolLabel').textContent=s
 $('load').addEventListener('click',()=>{const v=$('ticker').value.trim();if(v){symbol=v.toUpperCase();loadChart()}});
 $('ticker').addEventListener('keydown',e=>{if(e.key==='Enter')$('load').click()});
 $('timeframes').addEventListener('click',e=>{const b=e.target.closest('button[data-tf]');if(!b)return;timeframe=b.dataset.tf;document.querySelectorAll('.timeframes button').forEach(x=>x.classList.toggle('active',x===b));loadChart()});
+function markFor(t){return t.symbol===symbol&&currentMark>0?currentMark:t.entry}
+function floatingPnL(){return trades.filter(t=>!t.exit).reduce((s,t)=>s+(t.side==='buy'?1:-1)*(markFor(t)-t.entry)*t.qty,0)}
 function money(v){return (v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function render(){
  $('balance').textContent=money(balance);$('totalPnL').textContent=money(realized);$('totalPnL').className=realized>=0?'positive':'negative';
  $('openCount').textContent=trades.filter(t=>!t.exit).length;
- const openValue=trades.filter(t=>!t.exit).reduce((s,t)=>s+t.entry*t.qty,0);
- $('equity').textContent=money(balance+openValue);
+ const floating=floatingPnL();$('unrealized').textContent=money(floating);$('unrealized').className=floating>=0?'positive':'negative';
+ const positionValue=trades.filter(t=>!t.exit).reduce((s,t)=>s+(t.side==='buy'?1:-1)*markFor(t)*t.qty,0);
+ $('equity').textContent=money(balance+positionValue);
  const rows=trades.slice().reverse().map(t=>{const pnl=t.exit?((t.side==='buy'?1:-1)*(t.exit-t.entry)*t.qty):0;return '<tr><td>'+escapeHtml(t.symbol)+'</td><td>'+(t.side==='buy'?'Compra':'Venta')+'</td><td>'+money(t.entry)+'</td><td>'+(t.exit?money(t.exit):'Abierta')+'</td><td class="'+(pnl>=0?'positive':'negative')+'">'+(t.exit?money(pnl):'—')+'</td><td>'+(t.exit?'': '<button data-close="'+t.id+'">Cerrar</button>')+'</td></tr>'}).join('');
  $('history').innerHTML=rows||'<tr><td colspan="6" class="empty">Todavía no hay operaciones.</td></tr>';
  saveState();
 }
-function openTrade(side){const price=Number($('price').value),qty=Number($('qty').value);if(!(price>0)||!(qty>0)){alert('Introduce un precio y una cantidad válidos.');return}if(price*qty>balance){alert('Saldo demo insuficiente.');return}trades.push({id:nextId++,symbol,side,entry:price,qty,exit:null});balance-=price*qty;render()}
-function closeTrade(id){const t=trades.find(x=>x.id===id);if(!t||t.exit)return;const p=Number(prompt('Introduce el precio de salida para cerrar la operación:'));if(!(p>0))return;t.exit=p;const pnl=(t.side==='buy'?1:-1)*(p-t.entry)*t.qty;balance+=t.entry*t.qty+pnl;realized+=pnl;render()}
+function openTrade(side){const price=Number($('price').value),qty=Number($('qty').value);if(!(price>0)||!(qty>0)){alert('Introduce un precio y una cantidad válidos.');return}if(price*qty>balance){alert('Saldo demo insuficiente.');return}if(side==='buy'){if(price*qty>balance){alert('Saldo demo insuficiente para esta compra.');return}balance-=price*qty}else{if(price*qty>balance){alert('Margen demo insuficiente para abrir esta venta corta sin apalancamiento.');return}balance+=price*qty}trades.push({id:nextId++,symbol,side,entry:price,qty,exit:null,openedAt:new Date().toISOString()});render()}
+function closeTrade(id){const t=trades.find(x=>x.id===id);if(!t||t.exit)return;const suggested=t.symbol===symbol&&currentMark>0?currentMark:null;const raw=suggested??prompt('Introduce el precio de salida para cerrar la operación:');const p=Number(raw);if(!(p>0))return;t.exit=p;t.closedAt=new Date().toISOString();const pnl=(t.side==='buy'?1:-1)*(p-t.entry)*t.qty;balance+=(t.side==='buy'?1:-1)*p*t.qty;realized+=pnl;render()}
 $('buy').onclick=()=>openTrade('buy');$('sell').onclick=()=>openTrade('sell');
+$('markUpdate').onclick=()=>{const p=Number($('markPrice').value);if(!(p>0)){alert('Introduce un precio actual válido.');return}currentMark=p;render()};
 $('history').addEventListener('click',e=>{const b=e.target.closest('[data-close]');if(b)closeTrade(Number(b.dataset.close))});
-$('reset').onclick=()=>{if(!confirm('¿Reiniciar el saldo demo y borrar todo el historial?'))return;balance=100000;realized=0;trades=[];nextId=1;render()};
+$('reset').onclick=()=>{if(!confirm('¿Reiniciar el saldo demo y borrar todo el historial?'))return;balance=100000;realized=0;trades=[];nextId=1;currentMark=0;$('markPrice').value='';render()};
 $('replay').onclick=()=>{const d=$('replayDate').value;if(!d){alert('Elige una fecha y hora.');return}const url=new URL(chartUrl());url.searchParams.set('hide_side_toolbar','false');url.searchParams.set('range',d);$('tvchart').src=url.toString();alert('Se ha solicitado el gráfico para esa fecha. La disponibilidad del histórico depende de TradingView.')};
 restoreState();
-$('ticker').value=symbol;
+$('ticker').value=symbol;$('markPrice').value=currentMark||'';
 document.querySelectorAll('.timeframes button').forEach(x=>x.classList.toggle('active',x.dataset.tf===timeframe));
 render();loadChart();
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
